@@ -13,48 +13,24 @@ import java.util.stream.Collectors;
 @Service
 public class PlayerServiceImpl implements PlayerService {
 
-    private final PlayerRepository repository;
+    private final PlayerRepository playerRepository;
 
-    public PlayerServiceImpl(PlayerRepository repository) {
-        this.repository = repository;
+    public PlayerServiceImpl(PlayerRepository playerRepository) {
+        this.playerRepository = playerRepository;
     }
 
     @Override
     public PlayerDTO createPlayer(PlayerDTO dto) {
-        Player player = new Player();
-        player.setPlayerId(dto.getPlayerId());
-        player.setPlayerName(dto.getPlayerName());
-        player.setJerseyNumber(dto.getJerseyNumber());
-        player.setRole(dto.getRole());
-        player.setTotalMatches(dto.getTotalMatches());
-        player.setTeamName(dto.getTeamName());
-        player.setCountryStateName(dto.getCountryStateName());
-        player.setDescription(dto.getDescription());
-
-        Player saved = repository.save(player);
-        return convertToDTO(saved);
-    }
-
-    @Override
-    public List<PlayerDTO> getAllPlayers() {
-        return repository.findAll()
-                .stream()
-                .map(this::convertToDTO)
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public PlayerDTO getPlayerById(Long playerId) {
-        Player player = repository.findById(playerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Player not found with ID: " + playerId));
-        return convertToDTO(player);
+        Player player = convertToEntity(dto);
+        Player savedPlayer = playerRepository.save(player);
+        return convertToDTO(savedPlayer);
     }
 
     @Override
     public PlayerDTO updatePlayer(Long playerId, PlayerDTO dto) {
-        Player player = repository.findById(playerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Player not found with ID: " + playerId));
-        
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Player not found with id: " + playerId));
+
         player.setPlayerName(dto.getPlayerName());
         player.setJerseyNumber(dto.getJerseyNumber());
         player.setRole(dto.getRole());
@@ -63,27 +39,59 @@ public class PlayerServiceImpl implements PlayerService {
         player.setCountryStateName(dto.getCountryStateName());
         player.setDescription(dto.getDescription());
 
-        Player updated = repository.save(player);
-        return convertToDTO(updated);
+        Player updatedPlayer = playerRepository.save(player);
+        return convertToDTO(updatedPlayer);
+    }
+
+    @Override
+    public List<PlayerDTO> getAllPlayers() {
+        List<Player> players = playerRepository.findAll();
+        return players.stream().map(this::convertToDTO).collect(Collectors.toList());
+    }
+
+    @Override
+    public PlayerDTO getPlayerById(Long playerId) {
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Player not found with id: " + playerId));
+        return convertToDTO(player);
     }
 
     @Override
     public void deletePlayer(Long playerId) {
-        Player player = repository.findById(playerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Player not found with ID: " + playerId));
-        repository.delete(player);
+        Player player = playerRepository.findById(playerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Player not found with id: " + playerId));
+        playerRepository.delete(player);
+    }
+
+    @Override
+    public List<PlayerDTO> getPlayersByCountry(String countryName) {
+        List<Player> players = playerRepository.findByCountryStateName(countryName);
+        return players.stream().map(this::convertToDTO).collect(Collectors.toList());
     }
 
     private PlayerDTO convertToDTO(Player player) {
-        PlayerDTO dto = new PlayerDTO();
-        dto.setPlayerId(player.getPlayerId());
-        dto.setPlayerName(player.getPlayerName());
-        dto.setJerseyNumber(player.getJerseyNumber());
-        dto.setRole(player.getRole());
-        dto.setTotalMatches(player.getTotalMatches());
-        dto.setTeamName(player.getTeamName());
-        dto.setCountryStateName(player.getCountryStateName());
-        dto.setDescription(player.getDescription());
-        return dto;
+        return new PlayerDTO(
+                player.getPlayerId(),
+                player.getPlayerName(),
+                player.getJerseyNumber(),
+                player.getRole(),
+                player.getTotalMatches(),
+                player.getTeamName(),
+                player.getCountryStateName(),
+                player.getDescription()
+        );
+    }
+
+    private Player convertToEntity(PlayerDTO dto) {
+        return new Player(
+                dto.getPlayerId(),
+                dto.getPlayerName(),
+                dto.getJerseyNumber(),
+                dto.getRole(),
+                dto.getTotalMatches(),
+                dto.getTeamName(),
+                dto.getCountryStateName(),
+                dto.getDescription()
+        );
     }
 }

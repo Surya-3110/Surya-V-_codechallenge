@@ -1,10 +1,24 @@
 package com.cricket.management.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
 public class PlayerDTO {
+
+    @NotNull(message = "Player ID cannot be null")
     private Long playerId;
+
+    @NotBlank(message = "Player name cannot be blank")
     private String playerName;
+
+    @Positive(message = "Jersey number must be a positive integer")
     private int jerseyNumber;
+
+    @NotBlank(message = "Role cannot be empty")
+    @ValidRole // Triggers our custom validation logic
     private String role;
+
     private int totalMatches;
     private String teamName;
     private String countryStateName;
